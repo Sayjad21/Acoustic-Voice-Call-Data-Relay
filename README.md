@@ -119,7 +119,9 @@ acoustic-relay/
 │   ├── framing.py          # Payload → header + CRC16 frame
 │   ├── fec.py              # Reed-Solomon forward error correction
 │   ├── modem.py            # FSK modulate/demodulate (Goertzel-based)
-│   └── channel_sim.py      # Simulated telephone channel for testing
+│   ├── channel_sim.py      # Simulated telephone channel for testing
+│   ├── freq_hopping.py     # Frequency hopping (anti-blocking)
+│   └── call_blending.py    # Call-pattern blending (anti-blocking)
 ├── audio/                  # Audio I/O layer
 │   ├── audio_io.py         # Mic/speaker via sounddevice
 │   └── calibration.py      # Auto-gain calibration
@@ -130,8 +132,16 @@ acoustic-relay/
 │   ├── test_framing.py
 │   ├── test_fec.py
 │   ├── test_modem_roundtrip.py
-│   └── test_modem_channel_sim.py
+│   ├── test_modem_channel_sim.py
+│   └── test_expanded_channel_matrix.py  # Extended parameter sweep tests
+├── scripts/                # Tooling and analysis scripts
+│   ├── tuning_loop.py      # BER parameter sweep (Phase 1.6)
+│   └── offline_analysis.py # Real-call WAV analysis (Phase 3.3)
 ├── docs/                   # Architecture docs, test recordings
+│   ├── slide_deck_outline.md
+│   ├── graceful_degradation.md  # Degradation tiers & recovery guide
+│   └── team_members.md     # Team roster
+├── .github/workflows/ci.yml  # GitHub Actions CI
 ├── requirements.txt
 ├── setup.py
 ├── NOTES.md                # Parameter tuning log, blockers

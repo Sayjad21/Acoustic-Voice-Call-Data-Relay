@@ -1,0 +1,81 @@
+name: Acoustic Relay CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.9", "3.10", "3.11", "3.12"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Cache pip packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ matrix.python-version }}-${{ hashFiles('requirements.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-${{ matrix.python-version }}-
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -e .
+
+      - name: Run unit tests
+        run: |
+          pytest tests/ -v --tb=short -x
+
+      - name: Run offline loopback sanity check
+        run: |
+          python -m app.cli test "hello"
+          python -m app.cli test "safe, at shelter B"
+          python -m app.cli test "SOS" --snr 25
+          python -m app.cli test "23.8103,90.4125" --type gps
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -e .
+
+      - name: Syntax check (compile all .py files)
+        run: |
+          python -m py_compile core/modem.py
+          python -m py_compile core/framing.py
+          python -m py_compile core/fec.py
+          python -m py_compile core/channel_sim.py
+          python -m py_compile core/freq_hopping.py
+          python -m py_compile core/call_blending.py
+          python -m py_compile app/cli.py
+          python -m py_compile app/demo_ui.py
+          python -m py_compile audio/audio_io.py
+          python -m py_compile audio/calibration.py
