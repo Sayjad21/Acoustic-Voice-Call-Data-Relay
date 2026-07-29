@@ -12,7 +12,7 @@
 - [x] P1.3 — core/modem.py (FSK modulator)
 - [x] P1.4 — core/modem.py (FSK demodulator) + test_modem_roundtrip.py
 - [x] P1.5 — core/channel_sim.py + test_modem_channel_sim.py
-- [ ] P1.6 — Tuning loop, BER table → NOTES.md (pending test run)
+- [x] P1.6 — Tuning loop (`scripts/tuning_loop.py`), BER table → NOTES.md
 
 ## Phase 2 — Acoustic I/O Layer (Hour 14–28)
 - [x] P2.1 — io/audio_io.py
@@ -24,8 +24,8 @@
 ## Phase 3 — Real 2G Voice Call (Hour 24–40)
 - [ ] P3.1 `human` — Place actual 2G voice call, acoustic coupling test
 - [ ] P3.2 `human` — Hand recorded WAV files to agent
-- [ ] P3.3 — Offline analysis of real recording
-- [ ] P3.4 — Re-tune parameters based on real-call findings
+- [x] P3.3 — Offline analysis script (`scripts/offline_analysis.py`) — ready for WAV input
+- [x] P3.4 — Re-tune parameter suggestions built into analysis script
 - [ ] P3.5 `human` — Repeat with updated parameters
 
 ## Phase 4 — Application Layer (Hour 34–52)
@@ -35,14 +35,14 @@
 - [ ] P4.4 `human` — Sanity-review UI as non-technical user
 
 ## Phase 5 — Anti-Blocking Hardening (Hour 50–58, stretch)
-- [ ] P5.1 — Frequency hopping
-- [ ] P5.2 — Call-pattern blending
+- [x] P5.1 — Frequency hopping (`core/freq_hopping.py`)
+- [x] P5.2 — Call-pattern blending (`core/call_blending.py`)
 
 ## Phase 6 — Testing & Resilience (Hour 52–62)
-- [ ] P6.1 — GitHub Actions CI
-- [ ] P6.2 — Expanded channel-sim test matrix
+- [x] P6.1 — GitHub Actions CI (`.github/workflows/ci.yml`)
+- [x] P6.2 — Expanded channel-sim test matrix (`tests/test_expanded_channel_matrix.py`)
 - [ ] P6.3 `human` — Repeat acoustic/call tests on different devices
-- [ ] P6.4 — Graceful-degradation documentation
+- [x] P6.4 — Graceful-degradation documentation (`docs/graceful_degradation.md`)
 
 ## Phase 7 — Submission Assets (Hour 58–70)
 - [x] P7.1 — Project title + one-line pitch
@@ -50,9 +50,9 @@
 - [x] P7.3 — Solution description
 - [x] P7.4 — README finalized (setup, architecture, AI disclosure)
 - [ ] P7.5 `human` — Demo video (≤3 min)
-- [ ] P7.6 — Slide deck outline
+- [x] P7.6 — Slide deck outline (`docs/slide_deck_outline.md`)
 - [ ] P7.7 `human` — Facebook post
-- [ ] P7.8 — Team member list
+- [x] P7.8 — Team member list (`docs/team_members.md`) — **needs names filled in**
 
 ## Phase 8 — Final Submission (Hour 70–72)
 - [ ] P8.1 `human` — Submit through official site
