@@ -19,7 +19,9 @@ class AcousticRelayObserver : public jami::Observer<AVFrame*> {
 public:
     enum class Mode { IDLE, SENDING, RECEIVING };
 
-    void update(jami::Observable<AVFrame*>* /*obs*/, AVFrame* frame) override {
+    // Base is Observer<AVFrame*>::update(Observable<AVFrame*>*, const AVFrame*&) —
+    // i.e. AVFrame* const&, not AVFrame* by value; `override` requires the exact match.
+    void update(jami::Observable<AVFrame*>* /*obs*/, AVFrame* const& frame) override {
         if (!frame || frame->nb_samples == 0) return;
 
         std::lock_guard<std::mutex> lock(mutex_);

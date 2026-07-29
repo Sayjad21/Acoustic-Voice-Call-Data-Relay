@@ -4,13 +4,18 @@ class AcousticRelayMediaHandler : public jami::CallMediaHandler {
 public:
     AcousticRelayMediaHandler() = default;
 
-    void notifyAVFrameSubject(const jami::StreamData& data,
+    // StreamData is declared at global scope in streamdata.h, not inside
+    // namespace jami — jami::StreamData doesn't exist (this failed to compile
+    // before: "not a type").
+    void notifyAVFrameSubject(const StreamData& data,
                                jami::avSubjectPtr subject) override {
-        if (data.direction == "out") {
+        // StreamData::direction is a bool (isReceived): false = local/outgoing,
+        // true = received/incoming — not a string, despite how this read before.
+        if (!data.direction) {
             // Outgoing audio — this is where we inject FSK
             outgoing_subject_ = subject;
             subject->attach(&send_observer_);
-        } else if (data.direction == "in") {
+        } else {
             // Incoming audio — this is where we demodulate FSK
             incoming_subject_ = subject;
             subject->attach(&recv_observer_);
@@ -64,9 +69,14 @@ private:
     std::weak_ptr<jami::Observable<AVFrame*>> incoming_subject_;
 };
 
-// Plugin registration (required by Jami plugin system)
+// Factory functions called from main.cpp's JAMI_dynPluginInit — kept here so
+// main.cpp never needs the full AcousticRelayMediaHandler class definition.
 extern "C" {
     jami::CallMediaHandler* createMediaHandler() {
         return new AcousticRelayMediaHandler();
+    }
+
+    void destroyMediaHandler(jami::CallMediaHandler* handler) {
+        delete handler;
     }
 }
