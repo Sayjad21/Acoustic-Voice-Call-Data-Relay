@@ -128,6 +128,11 @@ def cmd_send(args):
     print(f"  Duration: {duration:.1f} seconds")
     print()
 
+    if args.save:
+        _save_wav(waveform, DEFAULT_SAMPLE_RATE, args.save)
+        print(f"  [OK] Saved to {args.save} (not played)")
+        return
+
     # Play
     try:
         from audio.audio_io import play
@@ -275,6 +280,8 @@ def main():
                             default='text', help='Message type (default: text)')
     send_parser.add_argument('--no-calibration', action='store_true',
                             help='Skip calibration tone')
+    send_parser.add_argument('--save', type=str, default=None, metavar='PATH',
+                            help='Write WAV to PATH instead of playing (play it separately, e.g. with a media player)')
 
     # Listen command
     listen_parser = subparsers.add_parser('listen', help='Listen for incoming FSK data')

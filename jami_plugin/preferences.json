@@ -1,0 +1,28 @@
+[
+    {
+        "category": "AcousticRelay",
+        "type": "EditText",
+        "key": "message",
+        "title": "Message to send",
+        "summary": "Enter text, GPS, or emergency code",
+        "defaultValue": ""
+    },
+    {
+        "category": "AcousticRelay",
+        "type": "List",
+        "key": "mode",
+        "title": "Mode",
+        "summary": "Select send or receive",
+        "defaultValue": "idle",
+        "entries": ["Idle", "Send", "Receive"],
+        "entryValues": ["idle", "send", "receive"]
+    },
+    {
+        "category": "AcousticRelay",
+        "type": "EditText",
+        "key": "decoded_message",
+        "title": "Decoded message",
+        "summary": "Last received message appears here",
+        "defaultValue": ""
+    }
+]

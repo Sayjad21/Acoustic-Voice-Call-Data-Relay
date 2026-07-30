@@ -1,5 +1,9 @@
 # Acoustic Voice-Call Data Relay
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
+[![Status: Complete](https://img.shields.io/badge/Status-Complete-success.svg)]()
+
 **Send critical data over standard GSM 2G voice calls — no internet, no SMS, just sound.**
 
 > 🏆 July Hackathon 2026 — Track A: Crisis Tech
@@ -41,6 +45,19 @@ This project bridges that gap: an acoustic modem that encodes data as sound, tra
 
 ---
 
+## Features
+
+- **Text / GPS / emergency-code messaging** — SMS-length payloads (160 bytes), framed with CRC16 and Reed-Solomon FEC.
+- **Byte-for-byte file transfer** — send any small file (an icon, a logo, a tiny image) and get the exact same bytes back, not just text. The file is split into fixed-size chunks, each one an independent frame → FEC → FSK block, and reassembled on decode (`core/file_transfer.py`, `scripts/file_relay.py`).
+- **Automatic image downsample/upsample** — a real photo is normally far too big for this bitrate; passing one to the encoder auto-shrinks it to a lossy 1-bit thumbnail that fits a time budget, and the decoder auto-detects and upsamples it back to a viewable (blocky, but recognizable) image — no manual image editing required (`core/image_codec.py`).
+- **Simulated bad-channel testing** — bandpass filter → narrowband resample → AWGN (and an optional real AMR codec pass via ffmpeg), so the whole pipeline can be stress-tested offline without real hardware (`core/channel_sim.py`, `--snr` flags throughout).
+- **Interactive Streamlit demo UI** — encode a message or file, download the WAV, upload a WAV to auto-detect and decode (text vs. image, no manual type selection, images render directly in-browser), corrupt a signal with a live SNR slider and watch it auto-decode, or run a full BER sweep (`app/demo_ui.py`).
+- **CLI tools** — `app.cli send/listen/test` for messages, `scripts/file_relay.py` for files/images (`encode`/`decode`/`simulate` subcommands), `scripts/offline_analysis.py` for analyzing a real recorded call WAV.
+- **Anti-blocking hardening** *(stretch phase)* — per-bit frequency hopping and speech-cadence call-pattern blending, so the transmission doesn't look like a pure tone to network-side monitors (`core/freq_hopping.py`, `core/call_blending.py`).
+- **Jami messenger plugin** *(experimental, secondary track)* — a parallel C++ port of the same encode/decode pipeline that injects data directly into a live Jami call's `AVFrame*` stream (no acoustic coupling needed, works over WiFi/LAN too). Builds and loads into a real daemon; live in-call verification still in progress — see `jami_plugin/` and `docs/jami_integration.md`. Not required for the core deliverable.
+
+---
+
 ## Key Technical Decisions
 
 | Decision | Rationale |
@@ -55,7 +72,7 @@ This project bridges that gap: an acoustic modem that encodes data as sound, tra
 
 ## Honest Trade-offs
 
-- **Bitrate is very low (~50 bps)** — this is NOT a file/image transfer tool. Designed for short structured messages only.
+- **Bitrate is very low (~50 bps)** — the primary use case is short structured messages, not bulk data. Arbitrary small files (icons, logos, tiny compressed thumbnails) can be sent byte-for-byte, but each 160-byte chunk costs ~33 seconds; a real multi-megabyte photo is not practical at this rate (auto-downsampling to a tiny lossy thumbnail is the intended path for anything photo-sized — see Features).
 - **Both ends need an encode/decode-capable device** — a basic button-phone user alone cannot run the software; they need a smartphone or gateway device on at least one end.
 - **AMR vocoder distortion is a real and significant challenge** — classic high-speed modem protocols (V.34, etc.) will not work through a GSM voice codec.
 - **Acoustic coupling is intentionally chosen** — a deliberate design decision to avoid OS call-recording restrictions, not a workaround for ignorance.
@@ -99,13 +116,23 @@ python -m app.cli test "safe, at shelter B"
 # With simulated channel impairment
 python -m app.cli test "SOS" --snr 20
 
-# Send via speaker (needs audio hardware)
-python -m app.cli send "safe, at shelter B"
+# Send via speaker (needs audio hardware) — or --save to a WAV instead of playing
+python -m app.cli send "safe, at shelter B" --save signal.wav
 
 # Listen via microphone (needs audio hardware)
 python -m app.cli listen --duration 15
 
-# Launch the visual demo UI
+# Decode a WAV file directly — no mic needed, this is what the CI/offline demo uses
+python scripts/offline_analysis.py signal.wav
+
+# Send a small file/image, byte-for-byte (auto-downsamples if it's an oversized image)
+python scripts/file_relay.py encode myicon.png --save signal.wav
+python scripts/file_relay.py decode signal.wav --out received.png --verify myicon.png
+
+# Simulate a bad channel on any WAV
+python scripts/file_relay.py simulate signal.wav --snr 12 --save noisy.wav
+
+# Launch the interactive demo UI (encode/decode/noisy-channel test, all upload/download based)
 streamlit run app/demo_ui.py
 ```
 
@@ -120,6 +147,8 @@ acoustic-relay/
 │   ├── fec.py              # Reed-Solomon forward error correction
 │   ├── modem.py            # FSK modulate/demodulate (Goertzel-based)
 │   ├── channel_sim.py      # Simulated telephone channel for testing
+│   ├── file_transfer.py    # Chunked byte-for-byte file transfer + auto-detect decode
+│   ├── image_codec.py      # Optional lossy downsample/upsample for oversized images
 │   ├── freq_hopping.py     # Frequency hopping (anti-blocking)
 │   └── call_blending.py    # Call-pattern blending (anti-blocking)
 ├── audio/                  # Audio I/O layer
@@ -127,25 +156,20 @@ acoustic-relay/
 │   └── calibration.py      # Auto-gain calibration
 ├── app/                    # Application layer
 │   ├── cli.py              # Command-line interface
-│   └── demo_ui.py          # Streamlit visual demo
+│   └── demo_ui.py          # Streamlit interactive demo (encode/decode/noisy-channel/BER)
+├── .streamlit/config.toml  # Dark theme matching the demo UI's design tokens
 ├── tests/                  # Automated test suite
-│   ├── test_framing.py
-│   ├── test_fec.py
-│   ├── test_modem_roundtrip.py
-│   ├── test_modem_channel_sim.py
-│   └── test_expanded_channel_matrix.py  # Extended parameter sweep tests
 ├── scripts/                # Tooling and analysis scripts
-│   ├── tuning_loop.py      # BER parameter sweep (Phase 1.6)
-│   └── offline_analysis.py # Real-call WAV analysis (Phase 3.3)
-├── docs/                   # Architecture docs, test recordings
-│   ├── slide_deck_outline.md
-│   ├── graceful_degradation.md  # Degradation tiers & recovery guide
-│   └── team_members.md     # Team roster
+├── jami_plugin/            # Experimental C++ port — Jami messenger plugin (secondary track)
+├── images/                 # Project images, icons, and demonstration assets
+├── docs/                   # Architecture docs, test recordings, planning, and notes
+│   ├── demo.md             # Demo recording script/handoff notes
+│   ├── presentation.md     # Auto-generated pitch deck content
+│   ├── NOTES.md            # Parameter tuning log, blockers
+│   └── SESSION_CONTEXT.md  # Detailed session context
 ├── .github/workflows/ci.yml  # GitHub Actions CI
 ├── requirements.txt
 ├── setup.py
-├── NOTES.md                # Parameter tuning log, blockers
-├── TODO.md                 # Progress tracker
 ├── README.md
 └── LICENSE                 # MIT
 ```
@@ -188,4 +212,4 @@ MIT — see [LICENSE](LICENSE).
 
 ---
 
-*Companion documents: [Deep Dive](docs/deep-dive.md) | [Implementation Plan](docs/implementation-plan.md)*
+*Companion documents: [Deep Dive](docs/Acoustic-Voice-Call-Data-Relay-Deep-Dive.md) | [Implementation Plan](docs/Acoustic-Voice-Call-Data-Relay-Implementation-Plan.md) | [Demo Guide](docs/demo.md)*

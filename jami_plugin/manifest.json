@@ -1,0 +1,6 @@
+{
+    "id": "AcousticRelay",
+    "name": "AcousticRelay",
+    "description": "Send text data through voice calls using FSK modulation. Works without internet.",
+    "version": "1.0.0"
+}
