@@ -125,24 +125,70 @@ All done and confirmed 2026-07-30, in a real Ubuntu 24.04.2 LTS WSL install.
   `loadPlugin`, `getLoadedPlugins` on `cx.ring.Ring.PluginManagerInterface`
   worked without needing WSLg/a GUI window at all.
 
-## Part 3 — Not yet done
+## Part 3
 
-- [ ] **6. Audio format verification** (`todo_v4.md` Task 3) —
-  `AcousticRelayMediaHandler.h:39-40,57` call `modulate()`/`demodulate()`
-  without an explicit sample rate; confirm `fsk.h` either takes an explicit
-  rate param or is hardcoded to match Jami's actual stream rate (typically
-  48000 Hz), not silently assumed to match the Python side's 44100 Hz.
-  Confirm `injectFsk`/`collectSamples` handle both `AV_SAMPLE_FMT_FLTP` and
-  `AV_SAMPLE_FMT_S16` correctly. Watch for `ERROR: Unsupported audio format`.
+- [x] **6. Audio format verification** (`todo_v4.md` Task 3) — done 2026-07-30.
+  - `fsk.h` hardcodes `SAMPLE_RATE = 48000`. Checked against the real
+    jami-daemon source (`~/jami-daemon-src`, not just assumed):
+    `AudioFormat::DEFAULT()` (`src/media/audio/audio_format.h:76`) is actually
+    **`{16000, 1}`** — 16 kHz mono — and the runtime rate gets renegotiated
+    per capture device, clamped to `[16000, 48000]`
+    (`audiolayer.cpp:179: std::clamp(sample_rate, 16000u, 48000u)`). 48000 is
+    the common case (matches `MONO()`/`STEREO()` = `DEFAULT_SAMPLE_RATE` =
+    48000) but **is not guaranteed** — a device/codec negotiation to e.g.
+    16000 or 32000 Hz would silently break `SAMPLES_PER_BIT`/Goertzel math
+    with no error, since the observer never read `frame->sample_rate` at all.
+  - Fixed in `AcousticRelayMediaHandler.h`: `update()` now checks
+    `frame->sample_rate == SAMPLE_RATE` and `frame->format` is
+    `FLTP`/`S16` once per observer, logs `ERROR: unsupported audio format`
+    to stderr and refuses to modulate/demodulate on mismatch instead of
+    silently producing garbage bits — matches this project's "fail loud,
+    never silently deliver corrupted data" convention (same philosophy as
+    the Python side's `fec_decode`/`unframe`).
+  - `injectFsk`/`collectSamples` already handled both `AV_SAMPLE_FMT_FLTP`
+    and `AV_SAMPLE_FMT_S16` correctly — confirmed correct, no change needed
+    there.
+  - Rebuilt clean (`cmake --build .`), `ldd -r` shows no undefined symbols,
+    re-signed (`AcousticRelaySigned.jpl`) with the existing dev/plugin certs
+    in `~/jami-plugins-src/certificate/`, reinstalled + reloaded over D-Bus —
+    `getLoadedPlugins` confirms
+    `/home/turjo/.local/share/jami/plugins/AcousticRelay` still loads fine
+    after the fix.
+  - **Not yet verified live**: what `frame->sample_rate` actually reads as
+    on a real call on this machine (needs Task 7 to observe the stderr log
+    or absence of the ERROR line).
 
-- [ ] **7. Live two-way call test** (`todo_v4.md` Task 4) — rebuild/redeploy,
-  start a call between two devices/clients, activate the plugin per-call via
-  the call control bar's "More Options (⋮)" menu (separate toggle from
-  global load), send "hello", confirm the receiver decodes it. **Open
-  question, not yet investigated:** whether WSL2's WSLg audio/GUI support is
-  good enough to run two Jami instances and do a real acoustic call
-  end-to-end (worth checking `pactl info` / whether a GUI client window can
-  even open), or whether this needs the actual two-physical-device setup.
+- [~] **7. Live two-way call test** (`todo_v4.md` Task 4) — in progress
+  2026-07-30, walkthrough written at
+  `docs/jami_two_way_call_walkthrough.md`.
+  - **Open question resolved:** WSLg in this environment has both
+    display (`weston`, `DISPLAY=:0`) and audio (`pulseaudio` via WSLg's
+    RDP sink/source) working, and `jami` (GUI client) is installed — a
+    real two-account self-call doesn't need physical devices, since the
+    plugin taps `AVFrame*` directly (digital), not acoustic coupling.
+  - **Verified live in this session:** created two local test accounts
+    over D-Bus, both reached `REGISTERED`, placed a call from one to the
+    other, accepted it, both sides reached `CALL_STATE: CURRENT` — a real
+    two-way Jami call was established end-to-end.
+  - **Not yet verified:** actually toggling the AcousticRelay plugin on
+    that live call and observing a decode. `getCallMediaHandlers()` came
+    back empty in the attempts made — not root-caused yet, first thing to
+    check when resuming (see walkthrough's "Known rough edges").
+  - Found and fixed a real gap while preparing for this:
+    `AcousticRelayMediaHandler.cpp`'s `stop_receive` path computed
+    `last_decoded_` but never exposed it anywhere (comment said "emit...
+    if applicable" — nothing did). There's no D-Bus getter for
+    plugin-internal state, so added an stderr log line
+    (`AcousticRelay: decoded message: "..."` /
+    `AcousticRelay: decode FAILED — ...`) as the only currently-wired-up
+    observation channel, needed to actually verify Task 7 by hand.
+  - Also learned the hard way: driving `jamid` across many separate
+    `wsl.exe -e bash -c` host-side invocations is unreliable — the WSL
+    session/D-Bus bus can die between calls (`Caught signal Hangup,
+    terminating...`), and a daemon backgrounded with plain `&` (no
+    `setsid nohup`) dies as soon as its parent shell exits. Do the whole
+    test in one continuous WSL terminal session — documented in the
+    walkthrough.
 
 ## Notes / Risk Callouts
 

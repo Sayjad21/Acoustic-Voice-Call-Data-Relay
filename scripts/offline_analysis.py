@@ -22,6 +22,12 @@ import struct
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
+# Windows consoles default to a legacy codepage (cp1252) that can't encode
+# the box-drawing/emoji characters below — force UTF-8 stdout regardless of
+# the terminal's active codepage.
+if sys.stdout.encoding is not None and sys.stdout.encoding.lower() != 'utf-8':
+    sys.stdout.reconfigure(encoding='utf-8')
+
 import numpy as np
 from core.modem import (
     demodulate, modulate, bytes_to_bits, bits_to_bytes,

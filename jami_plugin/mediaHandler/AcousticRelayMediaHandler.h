@@ -10,6 +10,7 @@
 #include <queue>
 #include <string>
 #include <algorithm>
+#include <cstdio>
 
 extern "C" {
 #include <libavutil/frame.h>
@@ -25,6 +26,27 @@ public:
         if (!frame || frame->nb_samples == 0) return;
 
         std::lock_guard<std::mutex> lock(mutex_);
+
+        // fsk.h hardcodes SAMPLE_RATE=48000. The daemon's internal audio format
+        // starts at 16000 Hz mono (AudioFormat::DEFAULT() in audio_format.h) and
+        // gets renegotiated to the capture device's rate, clamped to [16000,
+        // 48000] (audiolayer.cpp) — 48000 is common but never guaranteed. A
+        // mismatch here means SAMPLES_PER_BIT/Goertzel math silently demodulates
+        // garbage with no error signal, so fail loud instead per this project's
+        // "fail loud, never silently deliver corrupted data" convention.
+        if (!checkedFormat_) {
+            checkedFormat_ = true;
+            formatOk_ = (frame->sample_rate == SAMPLE_RATE)
+                        && (frame->format == AV_SAMPLE_FMT_FLTP || frame->format == AV_SAMPLE_FMT_S16);
+            if (!formatOk_) {
+                std::fprintf(stderr,
+                    "AcousticRelay: ERROR: unsupported audio format — got sample_rate=%d format=%d, "
+                    "expected sample_rate=%d format=FLTP(%d)/S16(%d). Refusing to modulate/demodulate.\n",
+                    frame->sample_rate, frame->format, SAMPLE_RATE,
+                    (int) AV_SAMPLE_FMT_FLTP, (int) AV_SAMPLE_FMT_S16);
+            }
+        }
+        if (!formatOk_) return;
 
         if (mode_ == Mode::SENDING && !send_buffer_.empty()) {
             injectFsk(frame);
@@ -111,6 +133,8 @@ private:
 
     std::mutex mutex_;
     Mode mode_ = Mode::IDLE;
+    bool checkedFormat_ = false;
+    bool formatOk_ = false;
 
     // Sending state
     std::vector<float> send_buffer_;

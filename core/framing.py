@@ -6,7 +6,7 @@ Frame format:
 
 - SYNC: 0xAA 0x55 — helps receiver detect frame start
 - LENGTH: payload length (0–65535, though practical max is ~160 bytes)
-- MSG_TYPE: 0x01=text, 0x02=GPS, 0x03=emergency code (extensible)
+- MSG_TYPE: 0x01=text, 0x02=GPS, 0x03=emergency code, 0x04=file chunk (extensible)
 - CRC16: CRC-CCITT over LENGTH + MSG_TYPE + PAYLOAD
 """
 
@@ -17,6 +17,7 @@ SYNC_BYTES = b'\xAA\x55'
 MSG_TYPE_TEXT = 0x01
 MSG_TYPE_GPS = 0x02
 MSG_TYPE_EMERGENCY = 0x03
+MSG_TYPE_FILE = 0x04
 
 # Maximum payload size (SMS-length parity)
 MAX_PAYLOAD_SIZE = 160

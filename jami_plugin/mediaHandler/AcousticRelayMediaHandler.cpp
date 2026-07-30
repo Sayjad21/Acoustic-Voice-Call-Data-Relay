@@ -51,7 +51,15 @@ public:
             recv_observer_.startReceiving();
         } else if (key == "mode" && value == "stop_receive") {
             last_decoded_ = recv_observer_.stopReceiving();
-            // Emit result through Jami's preference/notification system if applicable
+            // No D-Bus getter exposes plugin-internal state, so there was previously
+            // no way to observe the decoded result short of reading process memory.
+            // Print to stderr (daemon log) as the only currently-wired-up channel —
+            // sendWebViewMessage would need a webview attached, which this handler
+            // (dataType=0/audio, no UI) doesn't have.
+            if (last_decoded_.empty())
+                std::fprintf(stderr, "AcousticRelay: decode FAILED — empty/no valid frame recovered\n");
+            else
+                std::fprintf(stderr, "AcousticRelay: decoded message: \"%s\"\n", last_decoded_.c_str());
         } else if (key == "message") {
             pending_message_ = value;
         }
