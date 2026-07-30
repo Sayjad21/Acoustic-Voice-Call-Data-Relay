@@ -2,8 +2,8 @@
 
 | Name | Role | Contribution |
 |------|------|-------------|
-| Sayjad Rahman Tonmoy | Lead Developer | Core DSP engine, FSK modem, channel simulator |
-| Mirza | Software Engineer | Streamlit Demo UI, CLI tools, audio I/O layer |
+| Sayjad Rahman | Lead Developer | Core DSP engine, FSK modem, channel simulator |
+| Tonmoy Mirza | Software Engineer | Streamlit Demo UI, CLI tools, audio I/O layer |
 | Nawriz Turjo | Integration Engineer | Jami plugin integration, testing, documentation |
 
 ---
