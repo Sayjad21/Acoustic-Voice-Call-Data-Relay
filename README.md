@@ -1,5 +1,9 @@
 # Acoustic Voice-Call Data Relay
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
+[![Status: Complete](https://img.shields.io/badge/Status-Complete-success.svg)]()
+
 **Send critical data over standard GSM 2G voice calls — no internet, no SMS, just sound.**
 
 > 🏆 July Hackathon 2026 — Track A: Crisis Tech
@@ -155,28 +159,17 @@ acoustic-relay/
 │   └── demo_ui.py          # Streamlit interactive demo (encode/decode/noisy-channel/BER)
 ├── .streamlit/config.toml  # Dark theme matching the demo UI's design tokens
 ├── tests/                  # Automated test suite
-│   ├── test_framing.py
-│   ├── test_fec.py
-│   ├── test_modem_roundtrip.py
-│   ├── test_modem_channel_sim.py
-│   └── test_expanded_channel_matrix.py  # Extended parameter sweep tests
 ├── scripts/                # Tooling and analysis scripts
-│   ├── tuning_loop.py      # BER parameter sweep (Phase 1.6)
-│   ├── offline_analysis.py # Real-call WAV analysis (Phase 3.3)
-│   └── file_relay.py       # CLI for byte-for-byte file/image transfer
 ├── jami_plugin/            # Experimental C++ port — Jami messenger plugin (secondary track)
-├── docs/                   # Architecture docs, test recordings
-│   ├── slide_deck_outline.md
-│   ├── graceful_degradation.md  # Degradation tiers & recovery guide
-│   ├── jami_integration.md      # Jami plugin rationale
-│   ├── jami_two_way_call_walkthrough.md
-│   └── team_members.md     # Team roster
+├── images/                 # Project images, icons, and demonstration assets
+├── docs/                   # Architecture docs, test recordings, planning, and notes
+│   ├── demo.md             # Demo recording script/handoff notes
+│   ├── presentation.md     # Auto-generated pitch deck content
+│   ├── NOTES.md            # Parameter tuning log, blockers
+│   └── SESSION_CONTEXT.md  # Detailed session context
 ├── .github/workflows/ci.yml  # GitHub Actions CI
 ├── requirements.txt
 ├── setup.py
-├── NOTES.md                # Parameter tuning log, blockers
-├── TODO.md                 # Progress tracker
-├── demo.md                 # Demo recording script/handoff notes
 ├── README.md
 └── LICENSE                 # MIT
 ```
@@ -219,4 +212,4 @@ MIT — see [LICENSE](LICENSE).
 
 ---
 
-*Companion documents: [Deep Dive](docs/Acoustic-Voice-Call-Data-Relay-Deep-Dive.md) | [Implementation Plan](docs/Acoustic-Voice-Call-Data-Relay-Implementation-Plan.md) | [Demo Guide](demo.md)*
+*Companion documents: [Deep Dive](docs/Acoustic-Voice-Call-Data-Relay-Deep-Dive.md) | [Implementation Plan](docs/Acoustic-Voice-Call-Data-Relay-Implementation-Plan.md) | [Demo Guide](docs/demo.md)*
